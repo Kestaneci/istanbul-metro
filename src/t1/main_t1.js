@@ -17,23 +17,24 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { pickQuality, AutoQuality, msaaOff } from '../quality.js';
 
 const Q = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
 const setLoad = (t, p) => { $('loadTxt').textContent = t; $('loadBar').style.width = (p * 100) + '%'; };
 
-export const settings = Object.assign({ quality: 'high', hour: 8.5, fov: 72, vol: 0.9, eng: false, weather: 'clear', units: 2 }, JSON.parse(localStorage.getItem('t1set') || '{}'));
+export const settings = Object.assign({ quality: 'auto', hour: 8.5, fov: 72, vol: 0.9, eng: false, weather: 'clear', units: 2 }, JSON.parse(localStorage.getItem('t1set') || '{}'));
 if (Q.has('hour')) settings.hour = +Q.get('hour');
 if (Q.has('weather')) settings.weather = Q.get('weather');
 if (Q.has('units')) settings.units = +Q.get('units');
-const QN = Q.get('q') || settings.quality;
+const QN = pickQuality(Q); // high: MSAA×4+parlama+2048 gölge · mid: MSAA×2, 1024 gölge, uzak bina sınırı · low: son işlem/gölge yok
 
 async function boot() {
   { const h = document.querySelector('#loading h1'); if (h) h.textContent = 'T1 Kabataş – Eminönü – Sirkeci'; }
   setLoad('Renderer…', 0.03);
   const canvas = $('c');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, QN === 'low' ? 1 : 1.5));
+  renderer.setPixelRatio(Math.min(devicePixelRatio, QN === 'high' ? 1.5 : 1));
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = QN !== 'low'; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.info.autoReset = false;
   TEX.setAniso(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
@@ -49,7 +50,7 @@ async function boot() {
   function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(innerWidth, innerHeight); } }
   addEventListener('resize', resize); resize();
   // gök + güneş
-  const sky = new Sky(scene, renderer); sky.weather = settings.weather; sky.setShadowSize(QN === 'high' ? 2048 : 1024);
+  const sky = new Sky(scene, renderer); sky.weather = settings.weather; sky.setShadowSize(QN === 'high' ? 2048 : 1024); sky.noEnv = QN === 'low';
   // ---------- veri ----------
   setLoad('Hat ve şehir verisi (OpenStreetMap)…', 0.08);
   const [data, cityData] = await Promise.all([fetch('src/data/t1_track.json').then(r => r.json()), fetch('src/data/t1_city.json').then(r => r.json())]);
@@ -62,7 +63,7 @@ async function boot() {
   const tram = new Tram({ units }); scene.add(tram.group);
   tram.group.traverse(o => { if (o.isMesh && !o.material.transparent) { o.castShadow = true; o.receiveShadow = true; } });
   tram.nCars = tram.cars.length; tram.livery = 'Citadis';
-  tram.eye.set(0, TRAM.F + 0.2 + 1.36, tram.cars[0].L / 2 - 1.65);
+  tram.eye.set(0, TRAM.F + 0.2 + 1.42, tram.cars[0].L / 2 - 1.53); // konsol tamamen görünür, göstergeler yakın
   const dyn = new TrainDynamics(Object.assign({}, CITADIS, { emergDecel: 1.5 }));
   dyn.coupled = units;
   const startSt = track.stations.find(s => s.name === Q.get('st')) || track.stations[0];
@@ -90,10 +91,13 @@ async function boot() {
   const POOL_N = QN === 'low' ? 4 : QN === 'mid' ? 8 : 12, pool = [];
   for (let i = 0; i < POOL_N; i++) { const l = new THREE.PointLight(0xffffff, 0, 20, 1.6); scene.add(l); pool.push(l); }
   // ---------- kamera ----------
-  const camS = { mode: Q.get('cam') || 'cab', yaw: 0, pitch: -0.14, dist: 26, oyaw: 2.6, opitch: 0.22, inCar: 1, inZ: 0, plat: null };
+  const camS = { mode: Q.get('cam') || 'cab', yaw: 0, pitch: -0.3, pitch0: -0.3, dist: 26, oyaw: 2.6, opitch: 0.22, inCar: 1, inZ: 0, plat: null, fov: settings.fov, zoom: 0, zoomT: 0, zt: performance.now() };
   game.cam = camS;
   let drag = null;
-  canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, moved: 0 }; canvas.setPointerCapture(e.pointerId); cab.pointerDown(e, camera, canvas); });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  // sağ tık basılı: imlecin gösterdiği yere yakınlaş (sürücü öne eğilir)
+  const zAim = e => { const r = canvas.getBoundingClientRect(), nx = ((e.clientX - r.left) / r.width) * 2 - 1, ny = 1 - ((e.clientY - r.top) / r.height) * 2, t = Math.tan(camera.fov * Math.PI / 360); camS.zx = Math.atan(nx * t * camera.aspect); camS.zy = Math.atan(ny * t); };
+  canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, moved: 0, b: e.button }; canvas.setPointerCapture(e.pointerId); if (e.button === 2) { zAim(e); camS.zoomT = 1; return; } cab.pointerDown(e, camera, canvas); });
   canvas.addEventListener('pointermove', e => {
     cab.hover(e, camera, canvas); if (!drag) return;
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
@@ -101,8 +105,8 @@ async function boot() {
     if (camS.mode === 'ext') { camS.oyaw -= dx * 0.005; camS.opitch = Math.max(-0.05, Math.min(1.35, camS.opitch + dy * 0.004)); }
     else { camS.yaw -= dx * 0.0035; camS.pitch = Math.max(-1.2, Math.min(1.0, camS.pitch - dy * 0.0035)); }
   });
-  canvas.addEventListener('pointerup', e => { if (drag && drag.moved < 6) cab.click(e, camera, canvas); cab.dragEnd(); drag = null; });
-  canvas.addEventListener('wheel', e => { if (camS.mode === 'ext') camS.dist = Math.max(8, Math.min(220, camS.dist * (e.deltaY > 0 ? 1.1 : 0.9))); else if (!cab.wheel(e, camera, canvas)) { camera.fov = Math.max(30, Math.min(85, camera.fov + (e.deltaY > 0 ? 3 : -3))); camera.updateProjectionMatrix(); } }, { passive: true });
+  canvas.addEventListener('pointerup', e => { if (e.button === 2) { camS.zoomT = 0; drag = null; return; } if (drag && drag.moved < 6) cab.click(e, camera, canvas); cab.dragEnd(); drag = null; });
+  canvas.addEventListener('wheel', e => { if (camS.mode === 'ext') camS.dist = Math.max(8, Math.min(220, camS.dist * (e.deltaY > 0 ? 1.1 : 0.9))); else if (!cab.wheel(e, camera, canvas)) { camS.fov = Math.max(30, Math.min(85, camS.fov + (e.deltaY > 0 ? 3 : -3))); } }, { passive: true });
   const keys = {};
   addEventListener('keydown', e => { if (e.repeat && !['KeyW', 'KeyS', 'ArrowUp', 'ArrowDown', 'KeyQ', 'KeyE'].includes(e.code)) return; keys[e.code] = true; game.key(e.code, true, e); });
   addEventListener('keyup', e => { keys[e.code] = false; game.key(e.code, false, e); });
@@ -111,9 +115,12 @@ async function boot() {
   function updateCamera() {
     const c0 = tram.cars[0];
     camera.near = 0.05;
+    { const t = performance.now(), zdt = Math.min(0.1, (t - camS.zt) / 1000); camS.zt = t; camS.zoom += (camS.zoomT - camS.zoom) * Math.min(1, zdt * 9);
+      const f = camS.fov + (Math.min(camS.fov, 30) - camS.fov) * camS.zoom; if (Math.abs(f - camera.fov) > 0.01) { camera.fov = f; camera.updateProjectionMatrix(); } }
     if (camS.mode === 'cab') {
-      tv.copy(tram.eye).applyMatrix4(c0.g.matrix); camera.position.copy(tv);
+      tv.copy(tram.eye); tv.z += 0.22 * camS.zoom; tv.y -= 0.06 * camS.zoom; tv.applyMatrix4(c0.g.matrix); camera.position.copy(tv);
       tq.setFromRotationMatrix(c0.g.matrix); camera.quaternion.copy(tq); camera.rotateY(Math.PI + camS.yaw); camera.rotateX(camS.pitch);
+      if (camS.zoom > 0.001) { camera.rotateY(-(camS.zx || 0) * camS.zoom); camera.rotateX((camS.zy || 0) * camS.zoom); }
       if (game.shake) { camera.position.x += (Math.random() - 0.5) * game.shake; camera.position.y += (Math.random() - 0.5) * game.shake; }
     } else if (camS.mode === 'in') {
       const car = tram.cars[Math.min(tram.cars.length - 1, camS.inCar)];
@@ -141,12 +148,22 @@ async function boot() {
     cand.sort((a, b) => a[0] - b[0]);
     for (let i = 0; i < pool.length; i++) { const c = cand[i]; if (!c) { pool[i].intensity = 0; continue; } const l = c[1]; pool[i].position.copy(l.pos); pool[i].color.setHex(l.color); pool[i].intensity = l.intensity * (l.night ? night : 1); pool[i].distance = l.dist; }
   }
-  // otomatik kalite
-  let aqT = 0, aqN = 0, aqL = 0;
-  function autoQuality(dt) {
-    if (Q.has('noaq')) return; aqT += dt; aqN++; if (aqT < 4) return; const f = aqN / aqT; aqT = 0; aqN = 0;
-    if (f < 36 && aqL < 4) { aqL++; if (aqL === 1) renderer.setPixelRatio(Math.min(devicePixelRatio, 1.2)); else if (aqL === 2 && bloom) bloom.enabled = false; else if (aqL === 3) { renderer.setPixelRatio(1); sky.setShadowSize(1024); } else renderer.setPixelRatio(0.85); resize(); console.log('otomatik kalite', aqL, f.toFixed(0)); }
-  }
+  // otomatik kalite: hedefin altında sırayla parlama → MSAA → çözünürlük → gölge → uzak binalar → yansıma
+  const setPR = pr => { if (renderer.getPixelRatio() <= pr + 0.01) return false; renderer.setPixelRatio(pr); resize(); return true; };
+  const city = world.city;
+  const aq = new AutoQuality([
+    { name: 'parlama kapalı', apply: () => !!bloom && bloom.enabled && !(bloom.enabled = false) },
+    { name: 'MSAA kapalı', apply: () => msaaOff(composer) },
+    { name: 'çözünürlük 1.0', apply: () => setPR(Math.min(1, devicePixelRatio)) },
+    { name: 'uzak binalar 1700 m', apply: () => { if (city.farD <= 1700) return false; city.farD = 1700; city._lodT = 0; return true; } },
+    { name: 'gölge 1024', apply: () => { if (sky.sun.shadow.mapSize.x <= 1024) return false; sky.setShadowSize(1024); return true; } },
+    { name: 'uzak binalar 1100 m', apply: () => { if (city.farD <= 1100) return false; city.farD = 1100; city._lodT = 0; return true; } },
+    { name: 'gölge kapalı', apply: () => { if (sky.noShadow || !renderer.shadowMap.enabled) return false; sky.noShadow = true; return true; } },
+    { name: 'yansıma kapalı', apply: () => { if (sky.noEnv) return false; sky.noEnv = true; return true; } },
+    { name: 'çözünürlük 0.85', apply: () => setPR(0.85), below: 42 },
+    { name: 'çözünürlük 0.7', apply: () => setPR(0.7), below: 30 },
+  ], { target: 50, off: Q.has('noaq') });
+  const autoQuality = dt => aq.update(dt);
   // ---------- döngü ----------
   let last = performance.now(), fpsAcc = 0, fpsN = 0, fps = 60;
   const fpsEl = document.createElement('div'); fpsEl.style.cssText = 'position:fixed;left:6px;top:4px;font:12px monospace;color:#8f8;pointer-events:none;z-index:9'; if (Q.has('fps')) document.body.appendChild(fpsEl);

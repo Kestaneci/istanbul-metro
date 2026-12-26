@@ -20,7 +20,7 @@ export class Hud {
       <b>Kapılar</b><br>A : sol kapılar aç<br>D : sağ kapılar aç<br>C : kapıları kapat (ikazlı)<br>
       <b>Sinyal</b><br>H : ıslık-korna (istasyona giriş)<br>J : korna<br>L : farlar<br>K : kabin lambası<br>I : silecek<br>M : anons tekrarı<br>
       <b>Sistem</b><br>P : pantograf<br>B : ana şalter<br>X / F1 : mühendis paneli<br>T : zaman hızı<br>
-      <b>Kamera</b><br>1 kokpit · 2 vagon içi (Q/E yürü) · 3 dış · 4 peron<br>Fare sürükle: bakış · Tekerlek: yakınlaştır<br>Kokpitte düğmelere tıklayabilirsin.
+      <b>Kamera</b><br>1 kokpit · 2 vagon içi (Q/E yürü) · 3 dış · 4 peron<br>Fare sürükle: bakış · Tekerlek: yakınlaştır · <b>Sağ tık basılı</b>: imlecin gösterdiği göstergeye yaklaş<br>Kokpitte düğmelere tıklayabilirsin.
       </div><p><button class="go" id="mClose">Devam</button></p></div>`;
     mn.classList.add('on');
     $('mClose').onclick = () => mn.classList.remove('on');

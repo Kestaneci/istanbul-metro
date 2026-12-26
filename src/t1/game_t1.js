@@ -25,7 +25,7 @@ export class GameT1 extends Game {
       <b>Kapılar</b><br>A : SOL kapılar (ada peron: Kabataş, Fındıklı, Tophane, Sirkeci)<br>D : SAĞ kapılar (yan peron: Karaköy, Eminönü)<br>C : kapat (ikazlı)<br>
       <b>Uyarı</b><br>H (basılı) : zil / gong · J (basılı) : korna<br>, / . : sol / sağ sinyal · Y : dörtlü<br>L : far · K : kabin lambası · I : silecek · M : anons<br>
       <b>Kurallar</b><br>Sinyalde yatay beyaz çizgi = DUR, dikey çizgi = GEÇ.<br>Hız levhalarına uy (viraj, makas, durak). Islak/karlı rayda fren mesafesi uzar – kum ve ray freni kullan.<br>Yayalara ve araçlara zil çal; çarpışma büyük ceza.<br>
-      <b>Kamera</b><br>1 kabin · 2 salon (Q/E yürü) · 3 dış · 4 durak · Fare: bakış · Tekerlek: yakınlaştır<br>Kabindeki tüm düğmeler tıklanabilir.
+      <b>Kamera</b><br>1 kabin · 2 salon (Q/E yürü) · 3 dış · 4 durak · Fare: bakış · Tekerlek: yakınlaştır · <b>Sağ tık basılı</b>: göstergeye yaklaş<br>Kabindeki tüm düğmeler tıklanabilir.
       </div><p><button class="go" id="mClose">Devam</button> <button class="go" id="mMenu" style="background:#555">Ana menü</button></p></div>`;
   }
   start() {

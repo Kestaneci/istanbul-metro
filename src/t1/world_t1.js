@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import * as CT from './ctex.js';
 import * as T from '../tex.js';
 import { City, TrackIndex } from './city_t1.js';
-import { LANDMARKS, galataTower, clockTower, beyazitTower, galataBridge, genericMosque, lightLandmarks, setBridgeNight } from './landmarks_t1.js';
+import { LANDMARKS, galataTower, clockTower, beyazitTower, galataBridge, genericMosque, mergeMosqueCells, lightLandmarks, setBridgeNight } from './landmarks_t1.js';
 import { mergeStatic, roundedBox } from '../geo.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -24,7 +24,7 @@ export class WorldT1 {
     this.landmarkNames = new Set([...Object.keys(LANDMARKS), 'Galata Kulesi', 'Tophane Saat Kulesi', 'Dolmabahçe Saat Kulesi', 'Beyazıt Kulesi Anıt Müzesi']);
     this.genericMosque = genericMosque;
     this.g = new THREE.Group(); this.g.name = 'trackworld'; scene.add(this.g);
-    this.city = new City(scene, cityData, track, this, opts);
+    this.city = new City(scene, cityData, track, this, opts); mergeMosqueCells(this.city);
     this._mats();
     this._landmarks(cityData);
     this._limits();

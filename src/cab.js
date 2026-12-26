@@ -375,7 +375,7 @@ export class Cab {
       { name: 'KAMERA', draw: q => this._pgCam(q), bottom: [['K1', () => this.camIdx = 0], ['K2', () => this.camIdx = 1], ['K3', () => this.camIdx = 2], ['K4', () => this.camIdx = 3], ['K5', () => this.camIdx = 4], ['', null], ['', null]] },
     ];
   }
-  _fov(d) { const c = window.G?.camera; if (!c) return; c.fov = Math.max(50, Math.min(90, c.fov + d)); c.updateProjectionMatrix(); this.game.settings.fov = c.fov; }
+  _fov(d) { const cs = this.game.cam; if (!cs) return; cs.fov = Math.max(50, Math.min(90, cs.fov + d)); this.game.settings.fov = cs.fov; }
   _mfdKey(side, slot) {
     const st = this.mfd[side], pages = this._pages(side), g = this.game;
     const k = +slot.slice(1), row = slot[0];

@@ -7,6 +7,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const CHUNK = 400;
+const BLD = new Set(['wall', 'parapet', 'roof', 'tile', 'stone', 'lead', 'win', 'glass', 'shop', 'awning']); // uzakta gizlenen bina katmanları
 
 // ---------- yükseklik ızgarası ----------
 export class HeightGrid {
@@ -59,7 +60,7 @@ function pip(x, z, r) { let c = false; for (let i = 0, j = r.length - 2; i < r.l
 
 export class City {
   constructor(scene, data, track, world, opts = {}) {
-    this.scene = scene; this.d = data; this.track = track; this.world = world; this.q = opts.quality || 'high';
+    this.scene = scene; this.d = data; this.track = track; this.world = world; this.q = opts.quality || 'high'; this.farD = this.q === 'low' ? 1100 : this.q === 'mid' ? 1700 : 1e9;
     this.H = new HeightGrid(data.grid); this.TI = world.TI;
     this.group = new THREE.Group(); this.group.name = 'city'; scene.add(this.group);
     this.chunks = new Map();
@@ -447,7 +448,7 @@ export class City {
   // kamera mesafesine göre: ağaç LOD + şehir parçası detay katmanları
   _lod(camPos) {
     for (const c of this.treeCells) { const d = Math.hypot(c.cx - camPos.x, c.cz - camPos.z); const near = d < 420; for (const m of c.near) m.visible = near; for (const m of c.far) m.visible = !near && d < 2600; }
-    for (const ch of this.chunks.values()) { if (!ch.g) continue; const d = Math.hypot(ch.cx - camPos.x, ch.cz - camPos.z); for (const m of ch.g.children) { const k = m.userData.key; if (k === 'mark' || k === 'curb' || k === 'clutter' || k === 'walk') m.visible = d < 750; else if (k === 'pier') m.visible = d < 1600; m.castShadow = m.userData.cs && d < 500; } }
+    for (const ch of this.chunks.values()) { if (!ch.g) continue; const d = Math.hypot(ch.cx - camPos.x, ch.cz - camPos.z); for (const m of ch.g.children) { const k = m.userData.key; if (k === 'mark' || k === 'curb' || k === 'clutter' || k === 'walk') m.visible = d < Math.min(750, this.farD); else if (k === 'pier') m.visible = d < 1600; else if (BLD.has(k)) m.visible = d < this.farD; m.castShadow = m.userData.cs && d < 500; } }
   }
   _ringIndex() {
     this.rIdx = new Map(); const C = 50;

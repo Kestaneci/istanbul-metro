@@ -137,7 +137,7 @@ export class Game {
       case 'KeyI': this.wiper = (this.wiper + 1) % 3; this.sound.click(); break;
       case 'KeyM': this.announceNext(true); break;
       case 'F1': case 'KeyX': e?.preventDefault(); this.settings.eng = !this.settings.eng; this.hud.toggleEng(this.settings.eng); break;
-      case 'Digit1': this.cam.mode = 'cab'; this.cam.yaw = 0; this.cam.pitch = -0.06; break;
+      case 'Digit1': this.cam.mode = 'cab'; this.cam.yaw = 0; this.cam.pitch = this.cam.pitch0 ?? -0.1; break;
       case 'Digit2': this.cam.mode = 'in'; this.cam.yaw = 0; this.cam.pitch = 0; break;
       case 'Digit3': this.cam.mode = 'ext'; break;
       case 'Digit4': this.cam.mode = 'plat'; this.cam.plat = null; this.cam.yaw = 0; this.cam.pitch = 0; break;

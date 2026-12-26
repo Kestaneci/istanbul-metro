@@ -93,19 +93,20 @@ export class Sky {
     // güneş ışığı (golge kamerası odak noktasını izler)
     const sunI = 3.2 * THREE.MathUtils.smoothstep(el, -0.02, 0.18) * (1 - overcast * 0.82);
     this.sun.intensity = sunI; this.sun.color.copy(S);
-    this.sun.castShadow = sunI > 0.25;
+    this.sun.castShadow = sunI > 0.25 && !this.noShadow;
     this.sun.position.copy(focus).addScaledVector(d, 420); this.sun.target.position.copy(focus);
     // gölge kamerası: tekselleri sabitle (kıpırtı olmasın)
     this.hemi.color.setRGB(0.62, 0.72, 0.9).lerp(new THREE.Color(0.08, 0.1, 0.16), 1 - dayK).lerp(grey, overcast * 0.6);
     this.hemi.groundColor.setRGB(0.36, 0.33, 0.29).multiplyScalar(0.25 + 0.75 * dayK);
-    this.hemi.intensity = 0.55 + 0.5 * dayK + overcast * 0.6 * dayK;
+    this.hemi.intensity = (0.55 + 0.5 * dayK + overcast * 0.6 * dayK) * (this.noEnv ? 1.18 : 1);
     this.amb.intensity = 0.04 + 0.05 * this.nightK;
     if (fog) { fog.color.copy(Hc).lerp(grey, 0.3); fog.near = wx === 'rain' ? 60 : wx === 'snow' ? 40 : 300; fog.far = wx === 'rain' ? 900 : wx === 'snow' ? 600 : 2600 + 600 * dayK; }
     this.mesh.position.copy(focus);
     // ortam haritası (yansıma): değişince yenile
     this._envT += dt;
     const key = (Math.round(hour * 4)) + wx;
-    if (this._envT > 6 && key !== this._envKey) { this._envT = 0; this._envKey = key; const rt = this.pmrem.fromScene(this.envScene, 0.02, 0.1, 500); if (this._env) this._env.dispose(); this._env = rt; this.scene.environment = rt.texture; }
+    if (this.noEnv) { if (this.scene.environment) this.scene.environment = null; }
+    else if (this._envT > 6 && key !== this._envKey) { this._envT = 0; this._envKey = key; const rt = this.pmrem.fromScene(this.envScene, 0.02, 0.1, 500); if (this._env) this._env.dispose(); this._env = rt; this.scene.environment = rt.texture; }
   }
 }
 export function dayOfYear(d) { const s = new Date(d.getFullYear(), 0, 0); return Math.floor((d - s) / 86400000); }

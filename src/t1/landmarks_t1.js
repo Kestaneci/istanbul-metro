@@ -111,7 +111,13 @@ export const LANDMARKS = {
 export function genericMosque(city, cx, cz, top, area, ring) {
   const D = Math.max(5, Math.min(13, Math.sqrt(area) * 0.5)), base = top - 9;
   const g = mosque({ x: cx, y: base, z: cz, D, Hw: Math.max(7, D * 0.55 + 3), hall: Math.sqrt(area) * 0.85, porch: area > 200, minarets: [[-Math.sqrt(area) * 0.45, -Math.sqrt(area) * 0.3, 18 + D * 1.5, 1]] });
-  city.group.add(g);
+  // 400 m hücrelerde topla; şehir kurulunca hücre başına malzeme sayısı kadar tek ağa birleştirilir (mergeMosqueCells)
+  const key = Math.floor(cx / 400) + ',' + Math.floor(cz / 400), cells = (city.gmCells ||= new Map());
+  let cg = cells.get(key); if (!cg) { cg = new THREE.Group(); cg.name = 'camiler ' + key; city.group.add(cg); cells.set(key, cg); }
+  cg.add(g);
+}
+export function mergeMosqueCells(city) {
+  for (const cg of city.gmCells?.values() || []) { mergeStatic(cg); for (const c of [...cg.children]) if (!c.isMesh) cg.remove(c); cg.traverse(m => { if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); }
 }
 
 // ---------- Galata Kulesi ----------

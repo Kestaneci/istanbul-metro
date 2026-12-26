@@ -678,7 +678,7 @@ export class Train {
     // ayak pedalı (ölü adam) – konsol altı
     add(roundedBox(0.26, 0.03, 0.2, 0.01), dark, 0.0, F + 0.06, L2 - 0.5).rotation.x = -0.25;
     add(roundedBox(0.3, 0.05, 0.24, 0.01), greyP, 0.0, F + 0.025, L2 - 0.48);
-    this.eye = new THREE.Vector3(0, F + 1.3, L2 - 1.12);
+    this.eye = new THREE.Vector3(0, F + 1.47, L2 - 1.0); // oturan sürücü gözü: konsol göstergeleri okunur mesafede
   }
   // ---------- çalışma zamanı ----------
   setDoors(side, open) { this.doorTarget[side] = open ? 1 : 0; }
