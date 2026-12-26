@@ -1,0 +1,63 @@
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #000; font-family: "Segoe UI", Arial, sans-serif; color: #fff; user-select: none; -webkit-user-select: none; touch-action: none; }
+#c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#hud { position: fixed; left: 14px; bottom: 14px; pointer-events: none; font-size: 15px; text-shadow: 0 1px 3px #000; }
+#hud .row { display: flex; gap: 10px; align-items: flex-end; }
+#hud .spd { font-size: 54px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+#hud .unit { font-size: 16px; opacity: .8; margin-left: 4px; }
+#hud .notch { font-size: 26px; font-weight: 700; padding: 2px 10px; border-radius: 6px; background: #333c; min-width: 70px; text-align: center; }
+#hud .n-P { background: #0a7d3bcc; } #hud .n-B { background: #b06a00cc; } #hud .n-EB { background: #b3121bcc; }
+#hud .info { margin-top: 6px; background: #0008; padding: 6px 10px; border-radius: 8px; line-height: 1.45; min-width: 300px; }
+#hud .warn { color: #ffcc33; font-weight: 700; }
+#hud .bad { color: #ff5050; font-weight: 700; }
+#eng { position: fixed; right: 14px; top: 14px; width: 330px; background: #0b0f14e8; border: 1px solid #2c3a48; border-radius: 10px; padding: 10px 12px; font: 13px/1.5 Consolas, monospace; pointer-events: none; }
+#eng.hidden { display: none; }
+#eng h3 { margin: 0 0 6px; font: 600 14px "Segoe UI"; color: #8fd3ff; }
+#eng .bar { height: 8px; background: #222b; border-radius: 4px; overflow: hidden; margin: 2px 0 6px; }
+#eng .bar i { display: block; height: 100%; background: #3fa9f5; }
+#eng .k { color: #9fb0c0; } #eng .v { float: right; color: #fff; }
+#msg { position: fixed; left: 50%; top: 18%; transform: translateX(-50%); font-size: 26px; font-weight: 700; text-align: center; text-shadow: 0 2px 6px #000; pointer-events: none; transition: opacity .4s; }
+#tip { position: fixed; pointer-events: none; background: #000c; padding: 3px 8px; border-radius: 5px; font-size: 13px; display: none; z-index: 5; }
+#loading { position: fixed; inset: 0; background: radial-gradient(#1b2330, #05070a); display: flex; align-items: center; justify-content: center; z-index: 20; }
+#loading h1 { margin: 0 0 8px; font-size: 34px; }
+#loading .bar { width: 360px; height: 8px; background: #222; border-radius: 4px; overflow: hidden; margin-top: 12px; }
+#loading .bar i { display: block; height: 100%; width: 0; background: #e1176f; transition: width .2s; }
+#menu { position: fixed; inset: 0; display: none; z-index: 10; background: #000a; align-items: center; justify-content: center; }
+#menu.on { display: flex; }
+.card { background: #121820f2; border: 1px solid #2d3a48; border-radius: 14px; padding: 18px 22px; max-width: 760px; width: 92vw; max-height: 88vh; overflow: auto; }
+.card h2 { margin: 0 0 10px; }
+.card .opts { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 14px; }
+.card button, .btn { background: #22303e; color: #fff; border: 1px solid #3b4d60; border-radius: 9px; padding: 9px 14px; font-size: 15px; cursor: pointer; }
+.card button.sel { background: #e1176f; border-color: #ff5fa8; }
+.card button.go { background: #0a7d3b; font-size: 19px; padding: 12px 26px; }
+.card .lbl { color: #9fb0c0; font-size: 13px; margin-top: 4px; }
+.keys { font-size: 13px; color: #b9c6d3; columns: 2; }
+#touch { position: fixed; inset: 0; pointer-events: none; display: none; }
+#touch.on { display: block; }
+#touch .tb { position: absolute; pointer-events: auto; background: #1a2430cc; border: 1px solid #4a5d70; border-radius: 12px; color: #fff; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; text-align: center; }
+#touch .lever { position: absolute; right: 18px; bottom: 18px; width: 92px; height: 300px; pointer-events: auto; background: #10161ecc; border: 1px solid #4a5d70; border-radius: 16px; }
+#touch .lever i { position: absolute; left: 8px; right: 8px; height: 44px; border-radius: 10px; background: #d9dee3; }
+
+#distBox { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); background: rgba(8,17,27,0.78); color: #fff; border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 6px 18px 8px; text-align: center; font-family: 'Segoe UI', Arial, sans-serif; pointer-events: none; z-index: 5; min-width: 220px; }
+#distBox:empty { display: none; }
+#distBox small { display: block; font-size: 12px; letter-spacing: .06em; color: #9fb3c8; font-weight: 600; }
+#distBox b { font-size: 34px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+#distBox em { display: block; font-style: normal; font-weight: 700; color: #ffb000; font-size: 14px; animation: dbl .6s steps(2) infinite; }
+#distBox.warn b { color: #ffb000; } #distBox.over b { color: #ff6b5f; }
+@keyframes dbl { 50% { opacity: .2; } }
+
+/* başlangıç menüsü */
+.start { text-align: center; max-width: 980px; padding: 20px; }
+.start h1 { font-size: 40px; margin: 0 0 4px; letter-spacing: .02em; }
+.start .sub { color: #9fb0c0; margin: 0 0 22px; }
+.start .lines { display: flex; gap: 22px; justify-content: center; flex-wrap: wrap; }
+.start .line { width: 400px; min-height: 190px; border-radius: 18px; border: 2px solid #ffffff22; color: #fff; cursor: pointer; text-align: left; padding: 22px 24px; display: flex; flex-direction: column; gap: 8px; font-family: inherit; transition: transform .15s, border-color .15s; }
+.start .line:hover { transform: translateY(-3px); border-color: #fff8; }
+.start .line.m4 { background: linear-gradient(135deg, #e1176f, #6d0b37); }
+.start .line.t1 { background: linear-gradient(135deg, #1f5fbf, #0b2b5c); }
+.start .line .badge { font-size: 46px; font-weight: 800; line-height: 1; }
+.start .line b { font-size: 22px; } .start .line small { font-size: 14px; opacity: .85; }
+.start .opts2 { display: flex; gap: 18px; justify-content: center; margin: 24px 0 8px; flex-wrap: wrap; }
+.start .opts2 label { color: #c5d2de; font-size: 14px; display: flex; gap: 8px; align-items: center; }
+.start select { background: #1a2430; color: #fff; border: 1px solid #3b4d60; border-radius: 8px; padding: 6px 10px; font-size: 14px; }
+.start .hint { color: #7d8fa0; font-size: 13px; }
